@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solana Narrative Radar — Narrative Rotation Tracker & Daily Recap Generator</title>
+<meta name="description" content="Track which Solana narratives are heating up or cooling down, watch onchain pool pulse, and generate a shareable daily market recap. Data provided by CoinGecko.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2300e67a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2300e67a'/%3E%3Cpath d='M16 16 L26 7' stroke='%2300e67a' stroke-width='2.5'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#00e67a" stroke-width="2.5"/><circle cx="16" cy="16" r="3" fill="#00e67a"/><path d="M16 16 L26 7" stroke="#00e67a" stroke-width="2.5"/></svg>
+    <div>
+      <div class="brand-name">Solana Narrative Radar</div>
+      <div class="brand-sub">by AlfaX TecH · Long Tail Hackathon</div>
+    </div>
+  </div>
+  <nav class="topnav">
+    <a href="#narratives">Narratives</a>
+    <a href="#movers">Movers</a>
+    <a href="#onchain">Onchain Pulse</a>
+    <a href="#recap">Daily Recap</a>
+    <a href="#wallet">Wallet Lens</a>
+    <a href="#methodology">Methodology</a>
+  </nav>
+  <div class="top-actions">
+    <span id="dataStatus" class="status-pill" title="Data source status">Loading…</span>
+    <button id="refreshBtn" class="btn btn-ghost" type="button">↻ Refresh</button>
+    <button id="settingsBtn" class="btn btn-ghost" type="button">API Key</button>
+    <button id="connectBtn" class="btn btn-primary" type="button">Connect Wallet</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Which Solana narratives are <span class="accent">heating up</span> — and which are cooling?</h1>
+    <p class="hero-sub">A rotation tracker for Solana sectors, an onchain pool pulse, and a one-click daily recap generator. Built for writers, researchers and builders who publish market stories — the insight, not just the numbers.</p>
+    <div class="hero-meta">
+      <span>Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></span>
+      <span class="dot">·</span>
+      <span>On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a></span>
+      <span class="dot">·</span>
+      <span id="updatedAt">—</span>
+    </div>
+    <div id="marketStrip" class="market-strip" aria-label="Market overview"></div>
+  </section>
+
+  <section id="narratives" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Narrative Rotation Board</h2>
+        <p class="panel-sub">Sector market caps and 24h momentum, benchmarked against the Solana Ecosystem. <strong>Rotation Δ</strong> = narrative 24h change minus Solana Ecosystem 24h change. Momentum Score is computed by this app (see Methodology) — it is not a CoinGecko field.</p>
+      </div>
+      <div class="api-chips">
+        <a class="chip" href="#methodology" title="Endpoint powering this section">GET /coins/categories</a>
+        <a class="chip" href="#methodology">GET /global</a>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label>Sort by
+        <select id="narrativeSort">
+          <option value="momentum">Momentum Score</option>
+          <option value="delta">Rotation Δ</option>
+          <option value="mcap">Market Cap</option>
+          <option value="change">24h Change</option>
+          <option value="volume">24h Volume</option>
+        </select>
+      </label>
+      <span id="breadthNote" class="breadth-note"></span>
+    </div>
+    <div id="rotationChart" class="rotation-chart" aria-label="Rotation delta chart"></div>
+    <div id="narrativeGrid" class="narrative-grid"></div>
+    <div class="rotation-note-box">
+      <h3>Rotation Note <span class="auto-tag">auto-written from live data</span></h3>
+      <p id="rotationNote">—</p>
+    </div>
+  </section>
+
+  <section id="movers" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Solana Movers</h2>
+        <p class="panel-sub">Largest 24h gainers and losers inside the Solana Ecosystem (top 100 by market cap, stablecoins excluded), with 7-day sparklines.</p>
+      </div>
+      <div class="api-chips"><a class="chip" href="#methodology">GET /coins/markets?category=solana-ecosystem</a></div>
+    </div>
+    <div class="movers-grid">
+      <div>
+        <h3 class="col-title gain">▲ Top Gainers (24h)</h3>
+        <div id="gainersList" class="mover-list"></div>
+      </div>
+      <div>
+        <h3 class="col-title loss">▼ Top Losers (24h)</h3>
+        <div id="losersList" class="mover-list"></div>
+      </div>
+      <div>
+        <h3 class="col-title">Trending Searches</h3>
+        <div id="trendingList" class="mover-list"></div>
+        <p class="mini-attr">Trending: <a href="#methodology">GET /search/trending</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="onchain" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Onchain Pulse — Solana Pools</h2>
+        <p class="panel-sub">What is actually trading on Solana right now: trending pools by activity and freshly created pools, with liquidity and volume so hype can be weighed against depth.</p>
+      </div>
+      <div class="api-chips">
+        <a class="chip" href="#methodology">GET /onchain/networks/solana/trending_pools</a>
+        <a class="chip" href="#methodology">GET /onchain/networks/solana/new_pools</a>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tabTrending" class="tab active" type="button">Trending Pools</button>
+      <button id="tabNew" class="tab" type="button">New Pools</button>
+      <label class="fresh-toggle"><input type="checkbox" id="freshLiquidToggle"> Fresh &amp; liquid only (new pools, liquidity ≥ $10k)</label>
+    </div>
+    <div id="poolSummary" class="pool-summary"></div>
+    <div class="table-wrap">
+      <table id="poolTable" class="pool-table">
+        <thead><tr><th>Pool</th><th>DEX</th><th>Price</th><th>24h</th><th>Liquidity</th><th>Volume 24h</th><th>Vol/Liq</th><th>Age</th><th></th></tr></thead>
+        <tbody id="poolBody"></tbody>
+      </table>
+    </div>
+    <p class="mini-attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a> via CoinGecko API. Pool links open GeckoTerminal.</p>
+  </section>
+
+  <section id="recap" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Daily Recap Generator</h2>
+        <p class="panel-sub">Turn today's rotation into something shareable: a recap card image, an X thread, and Markdown — every number traced to the data above.</p>
+      </div>
+      <div class="api-chips"><span class="chip static">Computed from sections above</span></div>
+    </div>
+    <div class="recap-layout">
+      <div class="recap-card-wrap">
+        <canvas id="recapCanvas" width="1200" height="675" aria-label="Daily recap card preview"></canvas>
+        <div class="recap-actions">
+          <button id="downloadPngBtn" class="btn btn-primary" type="button">Download PNG Card</button>
+          <button id="regenBtn" class="btn btn-ghost" type="button">↻ Regenerate</button>
+        </div>
+      </div>
+      <div class="recap-text-wrap">
+        <h3 id="recapHeadline">—</h3>
+        <ul id="recapBullets" class="recap-bullets"></ul>
+        <div class="recap-actions">
+          <button id="copyThreadBtn" class="btn btn-ghost" type="button">Copy X Thread</button>
+          <button id="copyMdBtn" class="btn btn-ghost" type="button">Copy Markdown</button>
+        </div>
+        <details class="thread-preview">
+          <summary>Preview X thread</summary>
+          <pre id="threadPreview"></pre>
+        </details>
+        <p id="copyStatus" class="copy-status" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="wallet" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Wallet Lens</h2>
+        <p class="panel-sub">See how a Solana wallet's holdings line up with today's narrative rotation. Read-only: the address never leaves your browser, and nothing is signed.</p>
+      </div>
+      <div class="api-chips">
+        <a class="chip" href="#methodology">Solana RPC getBalance</a>
+        <a class="chip" href="#methodology">GET /onchain/networks/solana/tokens/multi</a>
+      </div>
+    </div>
+    <div class="wallet-form">
+      <input id="walletInput" type="text" placeholder="Paste a Solana wallet address…" autocomplete="off" spellcheck="false">
+      <button id="walletAnalyzeBtn" class="btn btn-primary" type="button">Analyze</button>
+      <button id="walletConnectBtn" class="btn btn-ghost" type="button">Connect Phantom</button>
+    </div>
+    <p id="walletStatus" class="wallet-status" role="status"></p>
+    <div id="walletResult" class="wallet-result"></div>
+  </section>
+
+  <section id="methodology" class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Methodology &amp; Data</h2>
+        <p class="panel-sub">Every number on this page comes from a CoinGecko API call listed below. Scores and labels computed by this app are marked as ours.</p>
+      </div>
+    </div>
+    <div class="method-grid">
+      <div>
+        <h3>Endpoints used</h3>
+        <table class="method-table">
+          <thead><tr><th>Section</th><th>Endpoint</th></tr></thead>
+          <tbody>
+            <tr><td>Market strip</td><td><code>GET /global</code>, <code>GET /simple/price?ids=solana</code></td></tr>
+            <tr><td>Narrative Rotation Board</td><td><code>GET /coins/categories</code></td></tr>
+            <tr><td>Solana Movers</td><td><code>GET /coins/markets?category=solana-ecosystem&amp;sparkline=true</code></td></tr>
+            <tr><td>Trending Searches</td><td><code>GET /search/trending</code></td></tr>
+            <tr><td>Onchain Pulse</td><td><code>GET /onchain/networks/solana/trending_pools</code>, <code>GET /onchain/networks/solana/new_pools</code></td></tr>
+            <tr><td>Wallet Lens</td><td>Solana JSON-RPC <code>getBalance</code> + <code>getTokenAccountsByOwner</code>; prices via <code>GET /onchain/networks/solana/tokens/multi/{addresses}</code></td></tr>
+          </tbody>
+        </table>
+        <p>With a CoinGecko Analyst/Pro key (Settings → API Key), calls go to <code>pro-api.coingecko.com</code> with the <code>x-cg-pro-api-key</code> header. Without a key, the app uses the public CoinGecko API and the GeckoTerminal public API, with 5-minute caching and a labeled build-time snapshot as fallback. Keys are stored only in your browser's localStorage and are never committed or sent anywhere except CoinGecko.</p>
+      </div>
+      <div>
+        <h3>Momentum Score (computed by this app)</h3>
+        <p><code>Score = 50 + clamp(24h% × 3, −25, +25) + clamp(Vol/Mcap% × 1.5, 0, 15) + clamp(Rotation Δ × 2, −10, +10)</code>, clamped to 0–100.</p>
+        <ul class="score-legend">
+          <li><span class="badge heating">Heating</span> ≥ 65</li>
+          <li><span class="badge warm">Warm</span> 55–64</li>
+          <li><span class="badge neutral">Neutral</span> 45–54</li>
+          <li><span class="badge cooling">Cooling</span> 35–44</li>
+          <li><span class="badge cold">Cold</span> &lt; 35</li>
+        </ul>
+        <p><strong>Rotation Δ</strong> = narrative 24h market-cap change − Solana Ecosystem 24h change. Positive Δ means capital is rotating into that narrative faster than the Solana benchmark. Category data is global CoinGecko category data; Solana-specific rows (Solana Ecosystem, Solana Meme) are native Solana categories, and the Movers/Onchain sections are Solana-only. Note: CoinGecko's categories endpoint returns null market data for ecosystem categories, so the Solana Ecosystem benchmark is computed from the top-100 Solana Ecosystem markets (summed market cap and volume, market-cap-weighted 24h change) — computed by this app from CoinGecko market data.</p>
+        <p class="disclaimer">Not financial advice. Category market caps move with index composition; always check liquidity before acting on a narrative signal.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Solana Narrative Radar · built by AlfaX TecH for the Long Tail hackathon (Superteam × CoinGecko API).</p>
+  <p>Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a> · Powered by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noopener">CoinGecko API</a></p>
+</footer>
+
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal-card">
+    <h3 id="settingsTitle">CoinGecko API Key</h3>
+    <p>Paste your CoinGecko Analyst/Pro API key to use higher limits and Pro endpoints. The key is stored only in this browser (localStorage) and sent only to CoinGecko. Leave empty to use public endpoints.</p>
+    <input id="apiKeyInput" type="password" placeholder="CG-…" autocomplete="off" spellcheck="false">
+    <label class="check-row"><input type="checkbox" id="snapshotToggle"> Use build-time snapshot data (offline demo)</label>
+    <div class="modal-actions">
+      <button id="saveKeyBtn" class="btn btn-primary" type="button">Save &amp; Reload Data</button>
+      <button id="clearKeyBtn" class="btn btn-ghost" type="button">Clear Key</button>
+      <button id="closeSettingsBtn" class="btn btn-ghost" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="fallback-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
