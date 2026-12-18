@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Built a Radar for Solana Narratives — AlfaX TecH</title>
+<meta name="description" content="How Solana Narrative Radar turns CoinGecko API data into a narrative rotation story: Rotation Δ, Momentum Score, onchain pulse, daily recap generator and Wallet Lens.">
+<style>
+body{background:#050807;color:#d7e8dc;font-family:Georgia,serif;line-height:1.75;margin:0;padding:24px}
+main{max-width:760px;margin:0 auto}
+h1,h2{font-family:ui-monospace,Menlo,monospace;color:#39ff88;line-height:1.3}
+h1{font-size:1.9rem} h2{font-size:1.3rem;margin-top:2em}
+a{color:#39ff88} code{background:#0d1a12;padding:1px 5px;border-radius:4px;color:#9dffc4}
+hr{border:0;border-top:1px solid #1e3a28;margin:2em 0}
+strong{color:#fff}
+</style></head><body><main>
+<h1>I Built a Radar for Solana Narratives — Here&#x27;s What CoinGecko Data Taught Me</h1>
+<p><em>By AlfaX TecH (Abdul Manan Usman), Gorontalo, Indonesia — Long Tail Hackathon, Analytics, Data &amp; Media track</em></p>
+<p><strong>Live demo:</strong> <a href="https://alfaxblackhat826-cpu.github.io/solana-narrative-radar/">https://alfaxblackhat826-cpu.github.io/solana-narrative-radar/</a></p>
+<p><strong>Code:</strong> <a href="https://github.com/alfaxblackhat826-cpu/solana-narrative-radar">https://github.com/alfaxblackhat826-cpu/solana-narrative-radar</a></p>
+<p><strong>Demo video:</strong> <a href="https://youtu.be/1g61RUFG3aU">https://youtu.be/1g61RUFG3aU</a></p>
+<hr>
+<h2>The problem: prices are not a story</h2>
+<p>Every morning, Solana market writers face the same screen: SOL is up 2%, or down 2%. That number tells you almost nothing. Did capital rotate into AI agents? Did it flee memecoins? Did it hide in liquid staking while the rest of the market bled?</p>
+<p>Answering that question used to mean five browser tabs, a spreadsheet, and an hour of manual work — every single day. I know, because I publish market and technology content from Gorontalo, Indonesia, and I was doing exactly that.</p>
+<p>So for the Long Tail hackathon (Superteam × CoinGecko API), I built the tool I wanted: <strong>Solana Narrative Radar</strong>, a narrative rotation tracker that turns CoinGecko market data into a story you can read in 30 seconds and publish in one click.</p>
+<h2>What it does</h2>
+<p>The dashboard has five working sections, and every one of them is powered by a named CoinGecko endpoint — the UI literally prints the endpoint next to each section, so every number can be traced back to its source.</p>
+<p><strong>1. Narrative Rotation Board.</strong> Twelve narratives — Solana Meme Coins, AI Agents, AI, DePIN, DeFi, Liquid Staking, Gaming, RWA, Payments, Oracle, Infrastructure — each benchmarked against the Solana Ecosystem itself. The key metric is one I invented for this build: <strong>Rotation Δ</strong>, the difference between a narrative&#x27;s 24h change and the ecosystem benchmark. A narrative can be green on the day and still be <em>losing</em> the rotation war. Rotation Δ makes that visible. A documented Momentum Score (formula published in the app&#x27;s Methodology section) combines 24h change, volume intensity, and Rotation Δ into a single 0–100 reading, with an auto-written Rotation Note summarizing the day.</p>
+<p><strong>2. Solana Movers.</strong> Top 24h gainers and losers inside the Solana Ecosystem (top 100 by market cap, stablecoins excluded), with 7-day sparklines, plus trending searches from <code>/search/trending</code>.</p>
+<p><strong>3. Onchain Pulse.</strong> Trending and new Solana DEX pools — Raydium, PumpSwap, Orca, Meteora — with liquidity, volume, volume/liquidity ratio, and pool age. A &quot;fresh &amp; liquid&quot; filter surfaces new pools with at least $10k liquidity, which is where tomorrow&#x27;s narrative often shows up first.</p>
+<p><strong>4. Daily Recap Generator.</strong> This is the section I built for people like me. One click produces a dated recap: an auto-written headline, bullets that trace to the live data above them, a downloadable 1200×675 PNG card, a copyable 5-post X thread, and a Markdown export. The morning story, done.</p>
+<p><strong>5. Wallet Lens.</strong> Connect Phantom or paste any Solana address — read-only, nothing is ever signed — and see holdings priced with CoinGecko onchain data, mapped to narratives, with an alignment reading against today&#x27;s hottest rotation. It answers the most personal version of the question: <em>is my wallet positioned where the market is actually moving?</em></p>
+<h2>The build: lessons from the data</h2>
+<p>Three things I learned building this that I&#x27;d tell anyone starting a similar project:</p>
+<p><strong>Ecosystem categories need a workaround.</strong> CoinGecko&#x27;s <code>/coins/categories</code> endpoint returns null market data for ecosystem categories, including <code>solana-ecosystem</code> — exactly the benchmark I needed most. The fix: compute the benchmark myself from the top-100 Solana Ecosystem markets via <code>/coins/markets?category=solana-ecosystem</code>, summing market cap and volume and taking a market-cap-weighted 24h change. It&#x27;s documented in the app and the README, because a metric you can&#x27;t explain is a metric nobody should trust.</p>
+<p><strong>Design for the rate limit, not against it.</strong> Public endpoints are rate-limited, and a hackathon demo that renders empty in front of a judge is dead. So the app caches responses for five minutes, shows a clear Live/Snapshot status pill, and ships with a labeled build-time snapshot of real CoinGecko/GeckoTerminal data as fallback. The demo <em>never</em> renders empty — and when it&#x27;s showing snapshot data, it says so honestly. With an Analyst key entered in-app, calls go live against <code>pro-api.coingecko.com</code>.</p>
+<p><strong>Never bake a key into a static site.</strong> The Analyst API key is entered at runtime through the app&#x27;s API Key button and stored only in the browser&#x27;s <code>localStorage</code>, sent only to CoinGecko. The repo contains no keys — I verified that before pushing. For production, the README recommends a small proxy so the key never reaches browsers at all.</p>
+<p>The whole thing is deliberately simple technology: static HTML, CSS, and JavaScript, no build step, a dark green-on-black AlfaX TecH theme. Anyone can clone it and run <code>python3 -m http.server</code>. I built it during the hackathon window (1–15 December 2026) with AI assistance for code and content, and every number in the product traces to a CoinGecko or GeckoTerminal endpoint, with attribution next to the data it describes.</p>
+<h2>What I&#x27;d build next</h2>
+<p>Historical rotation — a week-over-week share chart from category history, so you can see a narrative <em>gaining</em> share over time instead of only today&#x27;s snapshot. Embeddable recap widgets for newsletters. And scheduled daily recap publishing, so the story posts itself every morning.</p>
+<h2>Try it</h2>
+<p>Open the demo, read today&#x27;s rotation in 30 seconds, and generate your own recap card:</p>
+<p><a href="https://alfaxblackhat826-cpu.github.io/solana-narrative-radar/">https://alfaxblackhat826-cpu.github.io/solana-narrative-radar/</a></p>
+<p>Code (MIT): <a href="https://github.com/alfaxblackhat826-cpu/solana-narrative-radar">https://github.com/alfaxblackhat826-cpu/solana-narrative-radar</a></p>
+<p><em>Data provided by CoinGecko. On-chain data provided by GeckoTerminal. Not financial advice.</em></p>
+</main></body></html>
